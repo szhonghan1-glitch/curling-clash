@@ -1,6 +1,9 @@
 // 冰壶物理：滑动摩擦、旋转弧线（curl）、壶与壶弹性碰撞、出界判定
 import { SHEET, BACK_LINE_X, STONE_RADIUS, FRICTION, SWEEP_FRICTION_FACTOR, CURL_STRENGTH } from "./config.js";
 
+// 停止阈值（px/s）：低于此速度视为停稳，避免冰壶无限缓慢蠕动
+const STOP_SPEED = 4;
+
 export function makeStone(team, x, y) {
   return { team, x, y, vx: 0, vy: 0, spin: 0, angle: Math.random() * Math.PI * 2, moving: false, out: false, trail: [] };
 }
@@ -12,7 +15,7 @@ export function stepPhysics(stones, dt, sweeping, events) {
   for (const s of stones) {
     if (s.out || !s.moving) continue;
     const speed = speedOf(s);
-    if (speed < 4) { s.vx = 0; s.vy = 0; s.moving = false; continue; }
+    if (speed < STOP_SPEED) { s.vx = 0; s.vy = 0; s.moving = false; continue; }
     const ux = s.vx / speed, uy = s.vy / speed;
     // 弧线：速度越慢弯得越明显，这正是冰壶的魅力
     const curl = s.spin * CURL_STRENGTH * Math.min(1.4, 200 / Math.max(speed, 80)) * (sweeping ? 0.35 : 1);
@@ -48,7 +51,7 @@ export function stepPhysics(stones, dt, sweeping, events) {
       a.vx -= impulse * nx; a.vy -= impulse * ny;
       b.vx += impulse * nx; b.vy += impulse * ny;
       b.spin += a.spin * 0.25; a.spin *= 0.55;
-      a.moving = speedOf(a) >= 4; b.moving = speedOf(b) >= 4;
+      a.moving = speedOf(a) >= STOP_SPEED; b.moving = speedOf(b) >= STOP_SPEED;
       events.push({ type: "hit", power: Math.abs(rel), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
     }
   }
